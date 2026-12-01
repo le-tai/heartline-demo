@@ -1,6 +1,6 @@
 # Heartline — call center performance, with a pulse
 
-An interactive, clickable demo of a call center performance platform, built for HeartCentrics to show what
+An interactive, clickable demo of a call center performance platform, built for HeartCentrix to show what
 live floor visibility, AI call-quality review, coaching, rewards and ADP timesheet reminders could look like in one place.
 
 **Everything in it is made-up demo data.** No real people, calls, ADP records or texts. Nothing is sent anywhere.

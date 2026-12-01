@@ -203,7 +203,7 @@
       var row = { agent: a, status: status, thread: thread, hours: (rr.range(74, 80)).toFixed(1) };
       if (status === 'ontime') { row.submitted = HL.at(HL.workday(rr.int(2, 3)), rr.int(14, 17), rr.int(0, 59)); return row; }
       var t1 = HL.at(d1, 9, 0), t2 = HL.at(d1, 13, 0), t3 = HL.at(d1, 16, 30);
-      thread.push({ from: 'nicole', at: t1, text: 'Hi ' + a.first + ', this is Nicole from HeartCentrics payroll. Your ADP timesheet for ' + label + ' hasn’t been submitted yet. Please approve it in the ADP app by 5:00 PM today so your paycheck isn’t delayed. Reply HELP if you’re stuck.' });
+      thread.push({ from: 'nicole', at: t1, text: 'Hi ' + a.first + ', this is Nicole from HeartCentrix payroll. Your ADP timesheet for ' + label + ' hasn’t been submitted yet. Please approve it in the ADP app by 5:00 PM today so your paycheck isn’t delayed. Reply HELP if you’re stuck.' });
       if (status === 'after1') {
         row.submitted = HL.at(d1, 9, rr.int(8, 55));
         thread.push({ from: 'agent', at: new Date(row.submitted.getTime() + 60e3), text: rr.pick(['Done, thanks Nicole!', 'Just submitted. Sorry about that!', 'Submitted 👍', 'Oops — done now.']) });

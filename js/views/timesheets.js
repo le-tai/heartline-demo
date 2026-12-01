@@ -17,7 +17,7 @@
     var html =
       '<header class="page-head"><div><p class="eyebrow">Payroll automation · ADP</p><h1>Timesheet reminders</h1>' +
       '<p class="lede">When a timesheet is missing in ADP, a text goes out in Nicole’s name. Follow-ups are automatic, and a lead is only pulled in when someone is still missing after two texts.</p></div>' +
-      '<div class="owner glass"><span class="avatar" style="--h:332;--sz:46px;--team:var(--brand-b)">N</span><div><small>Flow owner</small><strong>Nicole</strong><span>Payroll &amp; admin · HeartCentrics</span></div></div></header>' +
+      '<div class="owner glass"><span class="avatar" style="--h:332;--sz:46px;--team:var(--brand-b)">N</span><div><small>Flow owner</small><strong>Nicole</strong><span>Payroll &amp; admin · HeartCentrix</span></div></div></header>' +
       '<section class="stat-grid stat-grid--4" id="ts-stats"></section>' +
       '<section class="split split--ts"><article class="glass panel"><header class="panel__head"><div><h3>Reminder funnel</h3><small>Pay period ' + ts.label + ' · ' + ts.rows.length + ' timesheets due</small></div></header><div class="funnel" id="funnel"></div></article>' +
       '<article class="glass panel"><header class="panel__head"><div><h3>The automation</h3><small>Runs every pay period, no clicks needed</small></div></header><ol class="flow">' +
@@ -78,7 +78,7 @@
         var bubbles = r.thread.length ? r.thread.map(function (m) {
           return '<div class="sms sms--' + (m.from === 'nicole' ? 'out' : 'in') + (m.fresh ? ' is-fresh' : '') + '"><p>' + esc(m.text) + '</p><small>' + stamp(m.at) + (m.from === 'nicole' ? ' · ' + (m.pending ? 'Sending…' : 'Delivered') : '') + '</small></div>';
         }).join('') : '<p class="phone__none">' + HL.icon('check', 18) + esc(a.first) + ' submitted on time, so no texts were needed this period.</p>';
-        $('#phone', root).innerHTML = '<header class="phone__head">' + ui.avatar(a, 34) + '<div><strong>' + esc(a.name) + '</strong><small>' + a.phone + ' · sent as Nicole, HeartCentrics Payroll</small></div></header>' +
+        $('#phone', root).innerHTML = '<header class="phone__head">' + ui.avatar(a, 34) + '<div><strong>' + esc(a.name) + '</strong><small>' + a.phone + ' · sent as Nicole, HeartCentrix Payroll</small></div></header>' +
           '<div class="phone__thread" id="thread">' + bubbles + (r.typing ? '<div class="sms sms--in sms--typing"><i></i><i></i><i></i></div>' : '') + '</div>' +
           '<footer class="phone__foot">' + (r.status === 'missing'
             ? '<button type="button" class="btn btn--primary" id="nudge"' + (ts.nudged[a.id] ? ' disabled' : '') + '>' + HL.icon('send', 15) + (ts.nudged[a.id] ? 'Nudge sent' : 'Send a nudge now') + '</button>'
