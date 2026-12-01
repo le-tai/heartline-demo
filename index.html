@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090b14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Heartline">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <title>Heartline — Call center performance, with a pulse</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffb36b'/%3E%3Cstop offset='1' stop-color='%23ff6f91'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='%2312141f'/%3E%3Cpath d='M16 26S5 19.500 5 12.300A5.800 5.800 0 0 1 16 9.300a5.800 5.800 0 0 1 11 3c0 7.200-11 13.700-11 13.700Z' fill='url(%23g)'/%3E%3Cpath d='M8 15.500h4l1.700-3.500 2.900 7.300 2.200-5 1 1.200H24' fill='none' stroke='%2312141f' stroke-width='1.900' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <div class="shell">
+    <div class="nav-scrim" id="nav-scrim"></div>
+    <aside class="sidebar glass" id="sidebar">
+      <a class="brand" href="#/board" aria-label="Heartline home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg class="logo-mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="logo-mark__heart" d="M12 20.4S3.4 15.2 3.4 9.3A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.6 2.4c0 5.9-8.6 11.1-8.6 11.1Z" fill="currentColor"/><path class="logo-mark__ecg" d="M5.8 11.8h3l1.3-2.7 2.2 5.6 1.7-3.900.8 1h3.400" pathLength="1"/></svg>
+        </span>
+        <span class="brand__text"><strong>Heartline</strong><small>Performance, with a pulse</small></span>
+      </a>
+      <svg class="ecg-line" viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12h74l7-9 9 18 8-14 5 5h117" pathLength="1"/><path class="ecg-line__run" d="M0 12h74l7-9 9 18 8-14 5 5h117" pathLength="1"/></svg>
+      <div class="workspace">
+        <span class="workspace__logo" aria-hidden="true">HC</span>
+        <span class="workspace__text"><strong>HeartCentrics</strong><small>Northpeak Fiber program</small></span>
+      </div>
+      <nav id="nav" class="nav" aria-label="Main navigation"></nav>
+      <footer class="sidebar__foot">
+        <div class="sync"><i class="pulse"></i><span><strong>ADP sync healthy</strong><small>Punches &amp; timesheets · 6 min ago</small></span></div>
+        <span class="demo-pill">Demo data</span>
+      </footer>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button type="button" id="nav-toggle" class="icon-btn icon-btn--still" aria-controls="sidebar"></button>
+        <button type="button" id="back-btn" class="icon-btn" aria-label="Go back"></button>
+        <nav id="crumbs" class="crumbs" aria-label="Breadcrumb"></nav>
+        <div class="topbar__right">
+          <div class="search" id="search">
+            <span class="search__icon" aria-hidden="true"></span>
+            <input id="search-input" type="search" placeholder="Find an agent…" autocomplete="off" aria-label="Find an agent">
+            <kbd>/</kbd>
+            <div class="search__results glass" id="search-results" hidden></div>
+          </div>
+          <div class="live-clock"><i class="pulse"></i><span id="clock"></span></div>
+          <span class="demo-pill">Demo data</span>
+        </div>
+      </header>
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="modal-host" class="modal-host"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/calls.js"></script>
+  <script src="js/derive.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/views/board.js"></script>
+  <script src="js/views/leaderboard.js"></script>
+  <script src="js/views/agents.js"></script>
+  <script src="js/views/agent.js"></script>
+  <script src="js/views/call.js"></script>
+  <script src="js/views/flags.js"></script>
+  <script src="js/views/coaching.js"></script>
+  <script src="js/views/rewards.js"></script>
+  <script src="js/views/timesheets.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
