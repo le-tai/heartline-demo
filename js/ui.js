@@ -150,18 +150,38 @@
     document.documentElement.classList.remove('is-locked');
   };
 
-  /* ---------- tap hints: anything explained by a hover title also answers a tap ([data-tip]) ---------- */
-  var TIP_MS = 2600, tipTimer = null;
-  function hideHint() { clearTimeout(tipTimer); tipTimer = null; HL.chart.hideTip(); }
-  document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-tip]') : null;
-    if (!el) { if (tipTimer) hideHint(); return; }
+  /* ---------- hints: one tooltip for anything marked [data-tip] — hover with a mouse, tap, or keyboard focus ---------- */
+  var TIP_MS = 2600, tipTimer = null, tipFor = null;
+  var canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  function tipTarget(node) { return node && node.closest ? node.closest('[data-tip]') : null; }
+  function showHint(el, lingerMs) {
     var box = el.getBoundingClientRect();
+    tipFor = el;
     HL.chart.showTip('<span>' + esc(el.getAttribute('data-tip')) + '</span>', box.left + box.width / 2, box.top);
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(hideHint, TIP_MS);
+    tipTimer = lingerMs ? setTimeout(hideHint, lingerMs) : null;
+  }
+  function hideHint() { clearTimeout(tipTimer); tipTimer = null; tipFor = null; HL.chart.hideTip(); }
+  function keyboardFocused(el) { try { return el.matches(':focus-visible'); } catch (e) { return true; } }
+  document.addEventListener('click', function (e) {
+    var el = tipTarget(e.target);
+    if (!el) { if (tipFor) hideHint(); return; }
+    if (el.closest('a') && !el.hasAttribute('data-turn')) e.preventDefault(); // a hint inside a tappable row explains itself first; the rest of the row still opens
+    showHint(el, TIP_MS);
   });
-  window.addEventListener('scroll', function () { if (tipTimer) hideHint(); }, { passive: true });
+  document.addEventListener('mouseover', function (e) {
+    var el = canHover ? tipTarget(e.target) : null;
+    if (el && el !== tipFor) showHint(el, 0);
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (canHover && tipFor && tipTarget(e.target) === tipFor && !tipFor.contains(e.relatedTarget)) hideHint();
+  });
+  document.addEventListener('focusin', function (e) {
+    if (e.target.hasAttribute && e.target.hasAttribute('data-tip') && keyboardFocused(e.target)) showHint(e.target, 0);
+  });
+  document.addEventListener('focusout', function (e) { if (e.target === tipFor) hideHint(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tipFor) hideHint(); });
+  window.addEventListener('scroll', function () { if (tipFor) hideHint(); }, { passive: true });
 
   /* ---------- FLIP: animate keyed children to their new positions after `mutate` ---------- */
   ui.flip = function (container, mutate) {

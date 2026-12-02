@@ -4,7 +4,6 @@
   var HL = window.HL, ui = HL.ui, $ = HL.$, esc = HL.esc;
   var PREV = { today: 'yesterday', week: 'last week', month: 'last month' };
   var PHONE_ROWS = 10; // phones list this many rows until "Show all" is tapped (see mobile.css)
-  var showAll = false; // remembered for the visit, so coming back from an agent page keeps the list open
 
   function move(delta) {
     if (!delta) return '<span class="move flat" title="No change">–</span>';
@@ -46,22 +45,24 @@
       '<header class="page-head"><div><p class="eyebrow">Performance</p><h1>Leaderboard</h1>' +
       '<p class="lede">One weighted score per agent, rebuilt from calls, QA and ADP attendance.</p></div>' +
       '<div class="formula glass" aria-label="Score weights">' + HL.PARTS.map(function (p) {
-        return '<div title="' + esc(p.hint) + '" data-tip="' + esc(p.label + ': ' + p.hint) + '"><b class="mono">' + Math.round(W[p.key] * 100) + '%</b><span>' + p.label + '</span></div>';
+        return '<div data-tip="' + esc(p.label + ': ' + p.hint) + '" tabindex="0"><b class="mono">' + Math.round(W[p.key] * 100) + '%</b><span>' + p.label + '</span></div>';
       }).join('<i>+</i>') + '</div></header>' +
       '<div class="toolbar">' + ui.teamChips(st.team) +
       ui.seg('period', Object.keys(HL.PERIODS).map(function (k) { return { value: k, label: HL.PERIODS[k].label }; }), st.period) + '</div>' +
       '<section class="podium" id="podium"></section>' +
       '<section class="glass panel lb" role="table" aria-label="Agent ranking">' +
-      '<div class="lb-head" role="row"><span role="columnheader">#</span><span role="columnheader" id="lb-vs" title="Places gained or lost">Move</span><span role="columnheader">Agent</span><span role="columnheader">Score</span>' +
-      HL.PARTS.map(function (p) { return '<span role="columnheader" title="' + esc(p.hint) + '" data-tip="' + esc(p.hint) + '">' + p.label + ' <em>' + Math.round(W[p.key] * 100) + '%</em></span>'; }).join('') +
+      '<div class="lb-head" role="row"><span role="columnheader">#</span><span role="columnheader" id="lb-vs" data-tip="Places gained or lost" tabindex="0">Move</span><span role="columnheader">Agent</span><span role="columnheader">Score</span>' +
+      HL.PARTS.map(function (p) { return '<span role="columnheader" data-tip="' + esc(p.hint) + '" tabindex="0">' + p.label + ' <em>' + Math.round(W[p.key] * 100) + '%</em></span>'; }).join('') +
       '<span role="columnheader">14-day trend</span><span></span></div><div id="lb-body" role="rowgroup"></div>' +
       '<button type="button" class="btn btn--ghost more lb-more" id="lb-more"></button></section>';
 
     function mount(root) {
+      var showAll = HL.pageState.get('lbAll', false); // kept in the history entry, so Back reopens the list as it was left
+      function setAll(v) { showAll = v; HL.pageState.set('lbAll', v); }
       function draw(animate) {
         var rows = HL.ranking(st.period, st.team), body = $('#lb-body', root);
         $('#podium', root).innerHTML = podium(rows, st.period);
-        $('#lb-vs', root).title = 'Places gained or lost vs. ' + PREV[st.period];
+        $('#lb-vs', root).setAttribute('data-tip', 'Places gained or lost vs. ' + PREV[st.period]);
         var paint = function () { body.innerHTML = rows.map(rowHtml).join(''); };
         if (animate) ui.flip(body, paint); else paint();
         var more = $('#lb-more', root);
@@ -72,9 +73,9 @@
         HL.replaceHash('/leaderboard?period=' + st.period + (st.team !== 'all' ? '&team=' + st.team : ''));
       }
       draw(false);
-      $('#lb-more', root).addEventListener('click', function () { showAll = true; draw(false); });
-      ui.onChips(root, 'team', function (v) { st.team = v; draw(true); });
-      ui.onChips(root, 'period', function (v) { st.period = v; draw(true); });
+      $('#lb-more', root).addEventListener('click', function () { setAll(true); draw(false); });
+      ui.onChips(root, 'team', function (v) { st.team = v; setAll(false); draw(true); });
+      ui.onChips(root, 'period', function (v) { st.period = v; setAll(false); draw(true); });
     }
     return { title: 'Leaderboard', crumbs: [{ label: 'Leaderboard' }], html: html, mount: mount };
   };

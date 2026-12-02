@@ -65,13 +65,16 @@ Other controls:
 - Data is generated from a fixed seed, so the people, scores, calls and flags are the same on every load.
   Dates are anchored to a demo clock: the real date and time on a weekday afternoon (1–4 PM); at any other time
   (mornings, evenings, weekends) it is set to mid-afternoon on the most recent weekday, so nothing is stamped in the future.
-  The header clock on wide screens is labelled "demo time". Actions you take (coached, rewards issued, nudges) reset on refresh; only the sidebar collapse choice is remembered.
+  The header clock on wide screens is labelled "demo time". Today's call counts are "so far", up to that clock.
+- Actions you take (alerts marked coached, flags reviewed, rewards issued, timesheet nudges) are remembered in this browser.
+  **Reset demo** at the bottom of the sidebar (in the menu drawer on a phone) clears them and reloads a clean demo; your theme and sidebar choice are kept.
+- Light and dark themes: it follows the device setting until you use the sun/moon switch at the bottom of the sidebar, then remembers your choice.
 - Plain HTML, CSS and JavaScript. No frameworks, build step, CDN or network requests.
 
 ```
 index.html
 icons/ apple-touch-icon (home-screen icon)
-css/   tokens, base (shell), components, views, mobile (touch sizing, tablet + phone layouts, safe areas)
-js/    core, data, calls, derive, ui, charts, live, app
+css/   tokens (dark + light themes), base (shell), components, views, mobile (touch sizing, tablet + phone layouts, safe areas)
+js/    core, data, calls, derive, store (remembered actions), ui, charts, live, app
 js/views/   board, leaderboard, agents, agent, call, flags, coaching, rewards, timesheets
 ```

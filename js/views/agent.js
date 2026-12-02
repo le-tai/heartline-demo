@@ -17,9 +17,10 @@
   }
   function scorecard(a, period) {
     var m = HL.metrics(a, period), sc = HL.score(a, period, 0), s = a.s, W = HL.WEIGHTS, vs = 'vs. prior ' + (period === 'today' ? 'shift' : period);
+    var vsCalls = period === 'today' ? 'so far · vs. same time yesterday' : vs + ' to date';
     function sp(arr, bad) { return HL.chart.spark(HL.win(arr, 22, 0), { w: 84, h: 30, color: bad ? 'var(--bad)' : 'var(--chart-1)' }); }
     var tiles =
-      statTile('Calls handled', HL.fmtNum(m.calls.now), ui.delta(m.calls.now, m.calls.prev, { dp: 0 }), sp(s.calls), vs) +
+      statTile('Calls handled', HL.fmtNum(m.calls.now), ui.delta(m.calls.now, m.calls.prev, { dp: 0 }), HL.chart.spark(HL.win(s.calls, 22, 1), { w: 84, h: 30 }), vsCalls) +
       statTile('Avg handle time', HL.fmtDur(m.aht.now), ui.delta(m.aht.now, m.aht.prev, { invert: true, fmt: function (v) { return Math.round(v) + 's'; }, dp: 0 }), sp(s.aht, m.aht.now > a.team.aht * 1.2), 'target ' + HL.fmtDur(a.team.aht)) +
       statTile('Transfer rate', pct(m.transfer.now), ui.delta(m.transfer.now, m.transfer.prev, { invert: true, suffix: ' pts' }), sp(s.transfer, m.transfer.now > 12), vs) +
       statTile('Quality score', m.qa.now.toFixed(1), ui.delta(m.qa.now, m.qa.prev, { suffix: ' pts' }), sp(s.q, m.qa.now < HL.QA_MIN), 'minimum ' + HL.QA_MIN) +
@@ -44,13 +45,13 @@
     return '<div class="tab-tools"><h2>Scorecard</h2>' + ui.seg('period', Object.keys(HL.PERIODS).map(function (k) { return { value: k, label: HL.PERIODS[k].label }; }), period) + '</div>' +
       '<section class="stat-grid">' + tiles + '</section>' +
       '<section class="split"><article class="glass panel"><header class="panel__head"><div><h3>Performance score</h3><small>Daily weighted score · last 30 shifts</small></div></header><div class="chart" id="ch-score"></div></article>' +
-      '<article class="glass panel"><header class="panel__head"><div><h3>Call volume</h3><small>Calls handled per shift · last 15 shifts</small></div></header><div class="chart" id="ch-calls"></div></article></section>' +
+      '<article class="glass panel"><header class="panel__head"><div><h3>Call volume</h3><small>Calls handled per shift · last 15 shifts · today so far</small></div></header><div class="chart" id="ch-calls"></div></article></section>' +
       '<section class="split"><article class="glass panel"><header class="panel__head"><div><h3>How the score is built</h3><small>' + HL.PERIODS[period].label + ' · weighted total <b class="mono">' + sc.total.toFixed(1) + '</b></small></div></header><div class="parts">' + parts + '</div></article>' +
       '<article class="glass panel"><header class="panel__head"><div><h3>Latest AI flags</h3><small>From this agent’s recent calls</small></div><a class="btn btn--ghost btn--sm" href="#/agent/' + a.id + '/calls">All calls' + HL.icon('chevron', 14) + '</a></header><div class="mini-flags">' + flagList + '</div></article></section>';
   }
   function mountScorecard(root, a, state, redraw) {
     HL.chart.line($('#ch-score', root), { values: HL.dailyScores(a, 30), labels: dayLabels(30), name: 'Performance score', label: 'Performance score, last 30 shifts', height: 210 });
-    HL.chart.bars($('#ch-calls', root), { values: HL.win(a.s.calls, 15, 0), labels: dayLabels(15), name: 'calls handled', label: 'Calls handled per shift', height: 210 });
+    HL.chart.bars($('#ch-calls', root), { values: HL.win(a.s.calls, 15, 0), labels: dayLabels(15), name: 'calls handled', label: 'Calls handled per shift', height: 210, lastPartial: true });
     ui.onChips(root, 'period', function (v) { state.period = v; redraw(); });
   }
 
@@ -61,7 +62,7 @@
       '<span class="mono" role="cell">' + HL.fmtDur(c.dur) + '</span><span role="cell"><span class="outcome" data-outcome="' + c.outcome + '">' + c.outcome + '</span></span>' +
       '<span role="cell">' + ui.scoreChip(c.score) + '</span><span class="call-row__flags" role="cell">' + c.flags.map(function (f) {
         var m = HL.FLAGS[f.type];
-        return '<i class="flag-dot" data-sev="' + m.sev + '" title="' + m.label + '">' + HL.icon(m.icon, 13) + '</i>';
+        return '<i class="flag-dot" data-sev="' + m.sev + '" data-tip="' + m.label + '" role="img" aria-label="' + m.label + '" tabindex="0">' + HL.icon(m.icon, 13) + '</i>';
       }).join('') + '</span><span class="lb-go" role="cell">' + HL.icon('chevron', 16) + '</span></a>';
   }
   function callsTab(a, state) {
@@ -97,7 +98,7 @@
     var strip = '';
     for (var k = N - HL.STRIKE_WINDOW; k < N; k++) {
       var dayTip = HL.fmtDay(HL.DAYS[k]) + ' — ' + (s.att[k] === 'ok' ? 'On time' : s.att[k] === 'late' ? 'Late ' + s.lateMin[k] + ' min' : 'No-call / no-show');
-      strip += '<i data-att="' + s.att[k] + '" title="' + dayTip + '" data-tip="' + dayTip + '"></i>';
+      strip += '<i data-att="' + s.att[k] + '" data-tip="' + dayTip + '" role="img" aria-label="' + dayTip + '" tabindex="0"></i>';
     }
     var pips = '';
     for (var p = 1; p <= HL.STRIKE_LIMIT; p++) pips += '<i class="' + (p <= a.strikes ? 'is-on' : '') + '"></i>';

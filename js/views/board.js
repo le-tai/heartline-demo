@@ -16,7 +16,7 @@
   function card(a) {
     return '<a class="agent-card glass" href="#/agent/' + a.id + '" data-id="' + a.id + '" data-team="' + a.team.id + '">' +
       '<div class="agent-card__top">' + ui.avatar(a, 40) + '<div class="agent-card__who"><strong>' + esc(a.name) + '</strong><small>' + ui.teamDot(a.team) + esc(a.team.name) + '</small></div>' +
-      (a.strikes ? '<span class="strike-tag" title="' + a.strikes + ' of 3 attendance strikes">' + a.strikes + '/3</span>' : '') + '</div>' +
+      (a.strikes ? '<span class="strike-tag" data-tip="' + a.strikes + ' of 3 attendance strikes in the rolling 30 days" aria-label="' + a.strikes + ' of 3 attendance strikes" tabindex="0">' + HL.icon('alert', 11) + a.strikes + '/3</span>' : '') + '</div>' +
       '<div class="agent-card__status"><span data-slot="pill"></span><span class="over-tag" data-slot="over"></span></div>' +
       '<dl class="agent-card__timers"><div><dt>In status</dt><dd class="mono" data-slot="since">0:00</dd></div>' +
       '<div><dt>Current call</dt><dd data-slot="call">—</dd></div></dl>' +

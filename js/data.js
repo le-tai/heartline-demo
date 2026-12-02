@@ -55,6 +55,15 @@
     ['Rajesh Patel', 'tech', 'solid', {}]
   ];
 
+  /* shifts: today's shift is only part-way through, so today's volume is counted up to the demo clock */
+  var SHIFT_SECS = 8.5 * 3600, MIN_SHIFT_MS = 2 * 3600e3;
+  HL.SHIFT_SECS = SHIFT_SECS;
+  HL.shiftStart = function (team, dayIdx, lateMin) { return HL.at(HL.DAYS[dayIdx], team.shift[0], team.shift[1] + Math.max(0, lateMin)); };
+  function todayFrac(team, lateMin) {
+    var start = HL.shiftStart(team, T, lateMin).getTime();
+    return clamp((Math.max(HL.now(), start + MIN_SHIFT_MS) - start) / 1000 / SHIFT_SECS, 0, 1);
+  }
+
   function buildAgent(row) {
     var name = row[0], o = row[3], r = HL.rng('agent:' + name);
     var team = HL.team(row[1]), arch = row[2];
@@ -87,10 +96,14 @@
       s.adh.push(clamp(88 + (p - 70) * 0.36 + r.norm() * 1.1 - (st === 'late' ? 6 : 0), 55, 99.5));
     }
 
+    // today so far: every "today" volume (scorecard tile, charts, call history) uses this same count
+    var frac = todayFrac(team, s.lateMin[T]);
+    s.calls[T] = s.att[T] === 'noshow' ? 0 : Math.max(1, Math.round(s.calls[T] * frac));
+
     var first = name.split(' ')[0];
     var a = {
       id: HL.slug(name), name: name, first: first, initials: name.split(/[ -]/).map(function (w) { return w[0]; }).slice(0, 2).join(''),
-      team: team, arch: arch, s: s, hue: HL.hash(name) % 360,
+      team: team, arch: arch, s: s, todayFrac: frac, hue: HL.hash(name) % 360,
       tenure: o.tenure || r.int(5, 40), // months
       phone: '(555) 01' + r.int(10, 99) + '-' + r.int(1000, 9999),
       flagRates: o.flags || {}
@@ -176,8 +189,11 @@
   HL.metrics = function (a, periodKey) {
     var len = HL.PERIODS[periodKey].len, s = a.s;
     function pair(arr, fn) { fn = fn || HL.mean; return { now: fn(HL.win(arr, len, 0)), prev: fn(HL.win(arr, len, len)) }; }
+    // calls: today is a partial shift, so the previous period is counted to the same point in its last shift
+    var prevCalls = HL.win(s.calls, len, len), calls = { now: HL.sum(HL.win(s.calls, len, 0)) };
+    calls.prev = HL.sum(prevCalls) - prevCalls[prevCalls.length - 1] * (1 - a.todayFrac);
     return {
-      calls: pair(s.calls, HL.sum), aht: pair(s.aht), transfer: pair(s.transfer), qa: pair(s.q),
+      calls: calls, aht: pair(s.aht), transfer: pair(s.transfer), qa: pair(s.q),
       csat: pair(s.csat), fcr: pair(s.fcr), adh: pair(s.adh)
     };
   };

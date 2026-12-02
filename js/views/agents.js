@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var HL = window.HL, ui = HL.ui, $ = HL.$, esc = HL.esc;
+  var PHONE_CARDS = 8; // phones list this many cards until "Show all" is tapped
   var SORTS = [{ value: 'rank', label: 'Top score' }, { value: 'attention', label: 'Needs attention' }, { value: 'name', label: 'A–Z' }];
 
   function card(row, alerts) {
@@ -33,6 +34,8 @@
       '<div class="toolbar">' + ui.teamChips(st.team) + ui.seg('sort', SORTS, st.sort) + '</div><section class="score-grid" id="score-grid" aria-label="Agent scorecards"></section>';
 
     function mount(root) {
+      var showAll = HL.pageState.get('agentsAll', false); // kept in the history entry, so Back reopens the list as it was left
+      function setAll(v) { showAll = v; HL.pageState.set('agentsAll', v); }
       function draw() {
         var open = {};
         HL.openAlerts().forEach(function (al) { open[al.agent.id] = (open[al.agent.id] || 0) + 1; });
@@ -40,13 +43,16 @@
         if (st.sort === 'name') rows.sort(function (x, y) { return x.agent.name.localeCompare(y.agent.name); });
         if (st.sort === 'attention') rows.sort(function (x, y) { return (open[y.agent.id] || 0) - (open[x.agent.id] || 0) || x.sc.total - y.sc.total; });
         var grid = $('#score-grid', root);
-        grid.innerHTML = rows.map(function (r) { return card(r, open[r.agent.id] || 0); }).join('');
+        var shown = HL.isPhone() && !showAll ? rows.slice(0, PHONE_CARDS) : rows;
+        grid.innerHTML = shown.map(function (r) { return card(r, open[r.agent.id] || 0); }).join('') +
+          (rows.length > shown.length ? '<button type="button" class="btn btn--ghost more" id="more-agents">Show all ' + rows.length + '</button>' : '');
         ui.countUp(grid);
         HL.replaceHash('/agents' + (st.team !== 'all' || st.sort !== 'rank' ? '?sort=' + st.sort + (st.team !== 'all' ? '&team=' + st.team : '') : ''));
       }
       draw();
-      ui.onChips(root, 'team', function (v) { st.team = v; draw(); });
-      ui.onChips(root, 'sort', function (v) { st.sort = v; draw(); });
+      $('#score-grid', root).addEventListener('click', function (e) { if (e.target.closest('#more-agents')) { setAll(true); draw(); } });
+      ui.onChips(root, 'team', function (v) { st.team = v; setAll(false); draw(); });
+      ui.onChips(root, 'sort', function (v) { st.sort = v; setAll(false); draw(); });
     }
     return { title: 'Agent scorecards', crumbs: [{ label: 'Agent scorecards' }], html: html, mount: mount };
   };

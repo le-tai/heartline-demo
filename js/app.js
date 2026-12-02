@@ -68,6 +68,37 @@
   });
   applyNav();
 
+  /* ---------- theme + reset (sidebar footer; the footer is in the drawer on phones) ---------- */
+  var THEME_KEY = 'heartline.theme', THEME_COLOR = { light: '#f3f2f7', dark: '#090b14' };
+  var mqLight = window.matchMedia('(prefers-color-scheme: light)');
+  function savedTheme() { var t = null; try { t = window.localStorage.getItem(THEME_KEY); } catch (e) { /* storage blocked */ } return t === 'light' || t === 'dark' ? t : null; }
+  function drawTools() {
+    var light = root.getAttribute('data-theme') === 'light', label = light ? 'Dark mode' : 'Light mode';
+    $('#tools').innerHTML =
+      '<button type="button" class="nav__item" id="theme-toggle" title="Switch to ' + label.toLowerCase() + '" aria-label="Switch to ' + label.toLowerCase() + '">' + HL.icon(light ? 'moon' : 'sun', 19) + '<span>' + label + '</span></button>' +
+      '<button type="button" class="nav__item" id="reset-demo" title="Reset demo: clear coached alerts, rewards, nudges and reviews">' + HL.icon('reset', 19) + '<span>Reset demo</span></button>';
+  }
+  function applyTheme(theme) {
+    root.setAttribute('data-theme', theme);
+    var meta = $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_COLOR[theme]);
+    drawTools();
+  }
+  $('#tools').addEventListener('click', function (e) {
+    if (e.target.closest('#theme-toggle')) {
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      try { window.localStorage.setItem(THEME_KEY, next); } catch (err) { /* storage blocked: the choice lasts for this visit */ }
+      applyTheme(next);
+    } else if (e.target.closest('#reset-demo')) {
+      HL.store.reset(); // interactions only; theme and sidebar preference are kept
+      try { history.replaceState(null, '', '#/board'); } catch (err) { location.hash = '#/board'; }
+      location.reload();
+    }
+  });
+  function followSystem() { if (!savedTheme()) applyTheme(mqLight.matches ? 'light' : 'dark'); }
+  if (mqLight.addEventListener) mqLight.addEventListener('change', followSystem); else mqLight.addListener(followSystem);
+  drawTools();
+
   /* ---------- routing ---------- */
   function parse() {
     var raw = (location.hash || '#/board').replace(/^#\/?/, ''), bits = raw.split('?');
@@ -82,10 +113,25 @@
   }
   /** Update the URL without re-rendering (filters, tabs). */
   HL.replaceHash = function (path) {
-    try { history.replaceState(null, '', '#' + path); } catch (e) { return; /* URL stays as it was; the view is already drawn */ }
+    try { history.replaceState(history.state, '', '#' + path); } catch (e) { return; /* URL stays as it was; the view is already drawn */ }
     if (stack.length) stack[stack.length - 1] = '#' + path;
     scrollPos['#' + path] = scrollPos[currentHash] || 0;
     currentHash = '#' + path;
+  };
+
+  /** Small per-page UI state (paging, filters) kept in the browser history entry: Back and Forward bring it back,
+      a fresh visit to the page starts from the defaults. */
+  HL.pageState = {
+    get: function (key, fallback) {
+      var s = history.state, v = s && s.hl ? s.hl[key] : null;
+      return v == null ? fallback : v;
+    },
+    set: function (key, value) {
+      var hl = {}, old = (history.state && history.state.hl) || {};
+      Object.keys(old).forEach(function (k) { hl[k] = old[k]; });
+      hl[key] = value;
+      try { history.replaceState({ hl: hl }, '', location.href); } catch (e) { /* state lasts until the next navigation only */ }
+    }
   };
 
   function setCrumbs(crumbs) {
@@ -114,10 +160,25 @@
   }, true);
   window.addEventListener('scroll', function () { if (currentHash) scrollPos[currentHash] = window.scrollY; }, { passive: true });
 
+  // A smooth scroll still in flight on the page being left would carry over and move the new page.
+  // Hold the intended position briefly; any input from the person (or a view that scrolls on purpose) releases it.
+  var SETTLE_MS = 700, settleId = 0;
+  nav.release = function () { settleId++; };
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (type) { window.addEventListener(type, nav.release, { passive: true }); });
+  function settleScroll(y) {
+    var id = ++settleId, until = Date.now() + SETTLE_MS;
+    (function hold() {
+      if (id !== settleId) return;
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+      if (Date.now() < until) requestAnimationFrame(hold);
+    })();
+  }
+
   function render() {
     var route = parse(), factory = HL.views[route.name], here = location.hash || '#/board';
     var isBack = !viaLink && stack.length > 1 && stack[stack.length - 2] === here;
     viaLink = false;
+    nav.isBack = isBack;
     if (isBack) stack.pop();
     else if (stack[stack.length - 1] !== here) stack.push(here);
     currentHash = here;
@@ -127,6 +188,7 @@
     var cur = nav.current;
     // same view + same entity → let the view update in place (tab switches)
     if (cur && cur.name === route.name && cur.view.update && cur.view.key === route.args[0]) {
+      nav.release();
       cur.view.update(route.args, route.query);
       return;
     }
@@ -145,6 +207,7 @@
     HL.ui.countUp(root);
     HL.refreshNav();
     window.scrollTo(0, backTo);
+    settleScroll(backTo);
     root.scrollTop = 0;
   }
   window.addEventListener('hashchange', render);
@@ -192,6 +255,7 @@
     if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); }
   });
 
+  try { HL.store.hydrate(); } catch (e) { HL.store.reset(); } // unreadable saved state: start from the clean demo
   HL.live.start();
   render();
 })();

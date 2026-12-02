@@ -3,8 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#090b14">
+  <script>
+    /* Theme boot: runs before the stylesheets so the first paint is already in the right theme.
+       Saved choice wins; otherwise follow the system setting. */
+    (function () {
+      var saved = null;
+      try { saved = window.localStorage.getItem('heartline.theme'); } catch (e) { /* storage blocked: follow the system */ }
+      var light = saved === 'light' || (saved !== 'dark' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', light ? '#f3f2f7' : '#090b14');
+    })();
+  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,6 +51,7 @@
       <nav id="nav" class="nav" aria-label="Main navigation"></nav>
       <footer class="sidebar__foot">
         <div class="sync"><i class="pulse"></i><span><strong>ADP sync healthy</strong><small>Punches &amp; timesheets · 6 min ago</small></span></div>
+        <div class="tools" id="tools"></div>
         <span class="demo-pill">Demo data</span>
       </footer>
     </aside>
@@ -70,6 +83,7 @@
   <script src="js/data.js"></script>
   <script src="js/calls.js"></script>
   <script src="js/derive.js"></script>
+  <script src="js/store.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/live.js"></script>

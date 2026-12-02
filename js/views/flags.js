@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var HL = window.HL, ui = HL.ui, $ = HL.$, esc = HL.esc;
-  var PAGE = 12;
+  var PAGE_WIDE = 12, PAGE_PHONE = 6;
 
   function flagCard(f) {
     var done = HL.state.reviewed[f.id], who = f.line.who === 'agent' ? f.agent.first : f.line.who === 'cust' ? f.call.customer : 'System';
@@ -17,7 +17,10 @@
   }
 
   HL.views.flags = function () {
-    var all = HL.allFlags(), st = { sev: 'all', type: 'all', team: 'all', limit: PAGE };
+    var all = HL.allFlags(), PAGE = HL.isPhone() ? PAGE_PHONE : PAGE_WIDE;
+    // filters + paging live in the history entry, so Back returns to the same list at the same length
+    var st = HL.pageState.get('flags', { sev: 'all', type: 'all', team: 'all', limit: PAGE });
+    function keep() { HL.pageState.set('flags', st); }
     var types = Object.keys(HL.FLAGS), maxCount = 1;
     var byType = {};
     types.forEach(function (t) { byType[t] = all.filter(function (f) { return f.type === t; }).length; maxCount = Math.max(maxCount, byType[t]); });
@@ -38,7 +41,7 @@
       }).join('') + '</section>' +
       '<div class="toolbar">' + ui.chips('sev', [{ value: 'all', label: 'All', count: all.length }].concat(Object.keys(HL.SEV).map(function (s) {
         return { value: s, label: HL.SEV[s].label, count: all.filter(function (f) { return f.sev === s; }).length };
-      })), 'all') + ui.teamChips('all') + '</div>' +
+      })), st.sev) + ui.teamChips(st.team) + '</div>' +
       '<section class="flag-feed" id="feed"></section>';
 
     function mount(root) {
@@ -57,24 +60,24 @@
         });
       }
       draw();
-      ui.onChips(root, 'sev', function (v) { st.sev = v; st.limit = PAGE; draw(); });
-      ui.onChips(root, 'team', function (v) { st.team = v; st.limit = PAGE; draw(); });
+      ui.onChips(root, 'sev', function (v) { st.sev = v; st.limit = PAGE; keep(); draw(); });
+      ui.onChips(root, 'team', function (v) { st.team = v; st.limit = PAGE; keep(); draw(); });
       $('.type-bars', root).addEventListener('click', function (e) {
         var b = e.target.closest('.type-bar');
         if (!b) return;
-        st.type = st.type === b.getAttribute('data-type') ? 'all' : b.getAttribute('data-type'); st.limit = PAGE; draw();
+        st.type = st.type === b.getAttribute('data-type') ? 'all' : b.getAttribute('data-type'); st.limit = PAGE; keep(); draw();
       });
       $('#feed', root).addEventListener('click', function (e) {
-        if (e.target.closest('#more')) { st.limit += PAGE; draw(); return; }
+        if (e.target.closest('#more')) { st.limit += PAGE; keep(); draw(); return; }
         var btn = e.target.closest('[data-review]');
         if (!btn) return;
         var card = btn.closest('.flag-card'), id = card.getAttribute('data-id');
         if (HL.state.reviewed[id]) return;
-        HL.state.reviewed[id] = Date.now();
+        HL.state.reviewed[id] = Date.now(); HL.store.save();
         card.classList.add('is-reviewed');
         btn.innerHTML = HL.icon('check', 14) + 'Reviewed';
         HL.refreshNav();
-        ui.toast('Flag marked as reviewed', { action: { label: 'Undo', fn: function () { delete HL.state.reviewed[id]; HL.refreshNav(); if (root.isConnected) draw(); } } });
+        ui.toast('Flag marked as reviewed', { action: { label: 'Undo', fn: function () { delete HL.state.reviewed[id]; HL.store.save(); HL.refreshNav(); if (root.isConnected) draw(); } } });
       });
     }
     return { title: 'AI quality flags', crumbs: [{ label: 'AI quality flags' }], html: html, mount: mount };

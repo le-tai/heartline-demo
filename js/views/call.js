@@ -26,14 +26,14 @@
     }
     var markers = call.flags.map(function (f) {
       var m = HL.FLAGS[f.type];
-      return '<button type="button" class="wave-mark" data-sev="' + m.sev + '" data-turn="' + f.turn + '" style="left:' + ((tx[f.turn].t / call.dur) * 100).toFixed(2) + '%" title="' + m.label + ' · ' + HL.fmtDur(tx[f.turn].t) + '" aria-label="Jump to ' + m.label + '">' + HL.icon(m.icon, 12) + '</button>';
+      return '<button type="button" class="wave-mark" data-sev="' + m.sev + '" data-turn="' + f.turn + '" style="left:' + ((tx[f.turn].t / call.dur) * 100).toFixed(2) + '%" data-tip="' + m.label + ' · ' + HL.fmtDur(tx[f.turn].t) + '" aria-label="Jump to ' + m.label + '">' + HL.icon(m.icon, 12) + '</button>';
     }).join('');
 
     var turns = tx.map(function (t, i) {
       var m = t.flag ? HL.FLAGS[t.flag] : null, f = t.flag ? call.flags.filter(function (x) { return x.turn === i; })[0] : null;
       var who = t.who === 'agent' ? a.first : t.who === 'cust' ? call.customer : 'System';
       return '<li class="turn turn--' + t.who + (m ? ' is-flagged' : '') + '" data-i="' + i + '" data-t="' + t.t + '"' + (m ? ' data-sev="' + m.sev + '"' : '') + ' id="turn-' + i + '">' +
-        '<div class="turn__meta"><button type="button" class="turn__time mono" data-seek="' + t.t + '" title="Play from here">' + HL.fmtDur(t.t) + '</button><span>' + esc(who) + '</span></div>' +
+        '<div class="turn__meta"><button type="button" class="turn__time mono" data-seek="' + t.t + '" title="Play from here" aria-label="Play from ' + HL.fmtDur(t.t) + '">' + HL.fmtDur(t.t) + '</button><span>' + esc(who) + '</span></div>' +
         '<div class="turn__bubble"><p>' + esc(t.text) + '</p>' +
         (m ? '<aside class="turn__flag">' + ui.sev(m.sev) + '<strong>' + m.label + '</strong><span>' + esc(f.note) + '</span></aside>' : '') + '</div></li>';
     }).join('');
@@ -75,6 +75,7 @@
           if (turnEls[activeTurn]) turnEls[activeTurn].classList.remove('is-now');
           activeTurn = idx;
           if (timer && turnEls[idx]) {
+            HL.nav.release();
             turnEls[idx].classList.add('is-now');
             turnEls[idx].scrollIntoView({ block: 'nearest', behavior: HL.reducedMotion ? 'auto' : 'smooth' });
           }
@@ -101,6 +102,7 @@
       function jump(i, flash) {
         var el = turnEls[i];
         if (!el) return;
+        HL.nav.release(); // this scroll is intended
         cur = tx[i].t; activeTurn = -1; paint();
         el.scrollIntoView({ block: 'center', behavior: HL.reducedMotion ? 'auto' : 'smooth' });
         if (flash) { el.classList.remove('is-ping'); void el.offsetWidth; el.classList.add('is-ping'); }
@@ -115,7 +117,7 @@
         if (mark) jump(+mark.getAttribute('data-turn'), true);
         else if (seek) { cur = +seek.getAttribute('data-seek'); activeTurn = -1; paint(); if (!timer) play(); }
       });
-      if (query.turn != null && turnEls[+query.turn]) setTimeout(function () { if (root.isConnected) jump(+query.turn, true); }, 420);
+      if (query.turn != null && turnEls[+query.turn] && !HL.nav.isBack) setTimeout(function () { if (root.isConnected) jump(+query.turn, true); }, 420);
       return function () { clearInterval(timer); };
     }
 

@@ -7,7 +7,7 @@
     after2: { label: 'Submitted after follow-up', tone: 'ok' }, afternudge: { label: 'Submitted after nudge', tone: 'ok' },
     missing: { label: 'Still missing', tone: 'bad' }
   };
-  var REPLY_DELAY_MS = 4200;
+  var SENT_DELAY_MS = 900;
 
   function stamp(d) { return HL.relDay(d) + ' ' + HL.fmtClock(d); }
 
@@ -91,23 +91,23 @@
       function redraw() { if (!root.isConnected) return; drawStats(); drawFunnel(); drawRows(); drawPhone(); HL.refreshNav(); }
 
       function nudge() {
-        var r = row(st.sel), a = r.agent;
+        var r = row(st.sel), a = r.agent, replies = HL.nudgeGetsReply(r);
         if (ts.nudged[a.id]) return;
-        ts.nudged[a.id] = true;
-        var msg = { from: 'nicole', at: HL.nowDate(), fresh: true, pending: true, text: 'Hi ' + a.first + ', Nicole here again. Payroll closes shortly and your timesheet for ' + ts.label + ' is the last one I need. Can you approve it in ADP right now?' };
-        r.thread.push(msg);
+        var msg = HL.timesheetNudge(r, HL.nowDate());
+        msg.fresh = true;
+        HL.store.save();
         redraw();
         ui.toast('Nudge texted to <b>' + esc(a.name) + '</b>', { icon: 'sms' });
-        timers.push(setTimeout(function () { msg.pending = false; r.typing = a.id !== 'tyler-brooks'; redraw(); }, 900));
-        if (a.id === 'tyler-brooks') return; // Tyler stays missing: consistent with his attendance alert
+        timers.push(setTimeout(function () { msg.pending = false; r.typing = replies; redraw(); }, SENT_DELAY_MS));
+        if (!replies) return;
         timers.push(setTimeout(function () {
-          r.typing = false;
-          r.status = 'afternudge'; r.submitted = HL.nowDate(); r.escalatedTo = null;
-          r.thread.push({ from: 'agent', at: HL.nowDate(), fresh: true, text: 'So sorry Nicole!! Approving it right now.' });
-          r.thread.push({ from: 'nicole', at: HL.nowDate(), fresh: true, auto: true, text: 'Got it — your timesheet is in. Thanks, ' + a.first + '!' });
+          var before = r.thread.length;
+          HL.timesheetReply(r, HL.nowDate());
+          r.thread.slice(before).forEach(function (m) { m.fresh = true; });
           redraw();
+          HL.refreshNav();
           if (root.isConnected) ui.toast('<b>' + esc(a.name) + '</b> just submitted in ADP', { icon: 'check' });
-        }, REPLY_DELAY_MS));
+        }, HL.NUDGE_REPLY_MS));
       }
 
       drawStats(); drawFunnel(); drawRows(); drawPhone();
@@ -117,6 +117,7 @@
           st.sel = rowEl.getAttribute('data-id'); drawRows(); drawPhone();
           // stacked layouts (phone, iPad portrait): the thread sits below the list, so bring it into view
           var wrap = $('.phone-wrap', root);
+          HL.nav.release();
           if (wrap && getComputedStyle(wrap).position !== 'sticky') wrap.scrollIntoView({ block: 'start', behavior: HL.reducedMotion ? 'auto' : 'smooth' });
           return;
         }

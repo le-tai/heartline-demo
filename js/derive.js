@@ -1,7 +1,7 @@
 /* Heartline demo — derived views of the data: badges, coaching alerts, rewards, timesheets */
 (function () {
   'use strict';
-  var HL = window.HL, T = HL.T, N = HL.N;
+  var HL = window.HL, T = HL.T;
 
   /* ---------- badges ---------- */
   HL.badges = function (a) {
@@ -142,6 +142,17 @@
     return (alertCache = out);
   };
   HL.state.coached = {}; // alertId -> timestamp
+  /** Mark an alert as coached at `when` (ms) and log the session in the agent's coaching history. */
+  HL.markCoached = function (al, when) {
+    var a = al.agent;
+    HL.state.coached[al.id] = when;
+    HL.state.coachLog[a.id] = [{ date: new Date(when), topic: al.title, notes: 'Coached from alert: ' + al.summary + '. ' + al.action, outcome: 'Monitoring', coach: a.team.lead, alertId: al.id }]
+      .concat((HL.state.coachLog[a.id] || []).filter(function (h) { return h.alertId !== al.id; }));
+  };
+  HL.reopenAlert = function (al) {
+    delete HL.state.coached[al.id];
+    HL.state.coachLog[al.agent.id] = (HL.state.coachLog[al.agent.id] || []).filter(function (h) { return h.alertId !== al.id; });
+  };
   HL.openAlerts = function () { return HL.alerts().filter(function (al) { return !HL.state.coached[al.id]; }); };
 
   /* ---------- rewards ---------- */
@@ -221,14 +232,29 @@
       row.escalatedTo = a.team.lead;
       return row;
     });
-    return { rows: rows, label: label, d1: d1, owner: 'Nicole', nudged: {} };
+    return { rows: rows, label: label, d1: d1, owner: 'Nicole', nudged: {}, nudgedAt: {} };
   }
   HL.state.timesheets = buildTimesheets();
+  HL.NUDGE_REPLY_MS = 4200;
+  HL.timesheetRow = function (id) { return HL.state.timesheets.rows.filter(function (r) { return r.agent.id === id; })[0]; };
+  HL.nudgeGetsReply = function (row) { return row.agent.id !== 'tyler-brooks'; }; // Tyler stays missing: consistent with his attendance alert
+  /** Manual nudge text sent `at` (Date). Returns the message so the caller can show it as pending. */
+  HL.timesheetNudge = function (row, at) {
+    var ts = HL.state.timesheets, a = row.agent;
+    ts.nudged[a.id] = true; ts.nudgedAt[a.id] = at.getTime();
+    var msg = { from: 'nicole', at: at, pending: true, text: 'Hi ' + a.first + ', Nicole here again. Payroll closes shortly and your timesheet for ' + ts.label + ' is the last one I need. Can you approve it in ADP right now?' };
+    row.thread.push(msg);
+    return msg;
+  };
+  HL.timesheetReply = function (row, at) {
+    row.typing = false; row.status = 'afternudge'; row.submitted = at; row.escalatedTo = null;
+    row.thread.push({ from: 'agent', at: at, text: 'So sorry Nicole!! Approving it right now.' });
+    row.thread.push({ from: 'nicole', at: at, auto: true, text: 'Got it — your timesheet is in. Thanks, ' + row.agent.first + '!' });
+  };
   HL.timesheetCounts = function () {
     var c = { total: 0, ontime: 0, after1: 0, after2: 0, afternudge: 0, missing: 0 };
     HL.state.timesheets.rows.forEach(function (r) { c.total++; c[r.status]++; });
     c.reminded = c.total - c.ontime; c.followed = c.after2 + c.missing + c.afternudge; c.recovered = c.after1 + c.after2 + c.afternudge;
     return c;
   };
-  void N;
 })();

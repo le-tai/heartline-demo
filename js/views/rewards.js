@@ -16,7 +16,7 @@
   }
 
   HL.views.rewards = function () {
-    var st = { limit: 9 };
+    var FEED_PAGE = 9, st = { limit: HL.pageState.get('rewardsLimit', FEED_PAGE) };
     var html =
       '<header class="page-head"><div><p class="eyebrow">Recognition</p><h1>Rewards</h1>' +
       '<p class="lede">Gift cards and bonus points go out automatically when the scorecard says someone earned them. No spreadsheets, no forgotten shout-outs.</p></div>' +
@@ -63,8 +63,9 @@
       }
       function issue(entry, sourceEl) {
         var before = HL.rewardSpend();
-        entry.fresh = true; entry.when = HL.nowDate();
+        entry.fresh = true; entry.byUser = true; entry.when = HL.nowDate();
         HL.issueReward(entry);
+        HL.store.save();
         ui.burst(sourceEl);
         drawBudget(before); drawFeed(); drawPending(); drawEarners();
         ui.toast('<b>' + esc(entry.item) + '</b> sent to ' + esc(entry.agent.name) + ' · they’ll get a text and an email', { icon: 'gift' });
@@ -72,7 +73,7 @@
       drawBudget(); drawFeed(); drawPending(); drawEarners();
 
       root.addEventListener('click', function (e) {
-        if (e.target.closest('#more')) { st.limit += 9; drawFeed(); return; }
+        if (e.target.closest('#more')) { st.limit += FEED_PAGE; HL.pageState.set('rewardsLimit', st.limit); drawFeed(); return; }
         var btn = e.target.closest('[data-issue]');
         if (!btn) return;
         var id = btn.closest('li').getAttribute('data-id'), p = HL.pendingRewards().filter(function (x) { return x.id === id; })[0];

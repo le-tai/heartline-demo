@@ -148,13 +148,8 @@
 
   /* ---------- call generation ---------- */
   function shiftWindow(agent, dayIdx) {
-    var start = HL.at(HL.DAYS[dayIdx], agent.team.shift[0], agent.team.shift[1] + Math.max(0, agent.s.lateMin[dayIdx]));
-    var full = 8.5 * 3600, frac = 1;
-    if (dayIdx === T) {
-      var floor = start.getTime() + 2 * 3600e3;
-      frac = clamp((Math.max(HL.now(), floor) - start.getTime()) / 1000 / full, 0, 1);
-    }
-    return { start: start, secs: full * frac, frac: frac };
+    var start = HL.shiftStart(agent.team, dayIdx, agent.s.lateMin[dayIdx]), frac = dayIdx === T ? agent.todayFrac : 1;
+    return { start: start, secs: HL.SHIFT_SECS * frac, frac: frac };
   }
 
   function scoreCall(call, r) {
@@ -179,7 +174,7 @@
     for (var day = T; day >= T - 2; day--) {
       if (agent.s.att[day] === 'noshow') continue;
       var win = shiftWindow(agent, day);
-      var n = Math.max(1, Math.round(agent.s.calls[day] * win.frac));
+      var n = Math.max(1, agent.s.calls[day]); // today's count is already "so far" (see data.js)
       var gap = win.secs / n;
       for (var i = n - 1; i >= 0; i--) {
         var id = agent.id + '.' + day + '.' + i, r = HL.rng('call:' + id);
