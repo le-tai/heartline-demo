@@ -7,7 +7,10 @@
     trend: { label: 'Trending down', icon: 'trend' }, pattern: { label: 'Repeated behavior', icon: 'loop' }
   };
 
-  function alertCard(al) {
+  var PHONE_PAGE = 6; // phones show this many alerts per "Show more" step (see mobile.css)
+  var phoneLimit = PHONE_PAGE; // remembered for the visit, so coming back from a record keeps the list open
+
+  function alertCard(al, isExtra) {
     var a = al.agent, coachedAt = HL.state.coached[al.id], k = KIND[al.kind];
     var ev = al.evidence.map(function (e) { return '<li><span>' + esc(e.text) + '</span><em>' + e.src + '</em></li>'; }).join('');
     var extra = '';
@@ -19,7 +22,7 @@
       return '<a class="call-pill" href="#/call/' + c.id + '">' + ui.scoreChip(c.score) + '<span>' + esc(c.topic) + '<small>' + c.ref + ' · ' + HL.relDay(c.start) + '</small></span>' + HL.icon('chevron', 13) + '</a>';
     }).join('') + '</div>';
 
-    return '<article class="alert glass' + (coachedAt ? ' is-coached' : '') + '" data-sev="' + al.sev + '" data-key="' + esc(al.id) + '">' +
+    return '<article class="alert glass' + (coachedAt ? ' is-coached' : '') + (isExtra ? ' is-extra' : '') + '" data-sev="' + al.sev + '" data-key="' + esc(al.id) + '">' +
       '<header class="alert__head">' + ui.agentLink(a, { size: 40 }) + '<div class="alert__tags"><span class="kind-tag">' + HL.icon(k.icon, 13) + k.label + '</span>' + ui.sev(al.sev) + '</div></header>' +
       '<h3>' + esc(al.title) + '</h3><p class="alert__summary">' + esc(al.summary) + '</p>' +
       '<div class="alert__body"><div class="alert__evidence"><h4>Evidence</h4><ul>' + ev + '</ul>' + extra + '</div>' +
@@ -55,7 +58,8 @@
           return (!!HL.state.coached[al.id]) === (st.tab === 'coached') && (st.team === 'all' || al.agent.team.id === st.team);
         });
         var paint = function () {
-          host.innerHTML = items.length ? items.map(alertCard).join('')
+          host.innerHTML = items.length ? items.map(function (al, i) { return alertCard(al, i >= phoneLimit); }).join('') +
+              (items.length > phoneLimit ? '<button type="button" class="btn btn--ghost more alert-more" id="more-alerts">Show more · ' + (items.length - phoneLimit) + ' remaining</button>' : '')
             : '<div class="glass panel">' + (st.tab === 'open' ? ui.empty('Queue is clear', 'Every alert for this team has been coached.') : ui.empty('Nothing coached yet', 'Alerts you mark as coached will collect here.')) + '</div>';
         };
         if (animate) ui.flip(host, paint); else paint();
@@ -65,13 +69,14 @@
       draw(false);
       ui.onChips(root, 'team', function (v) { st.team = v; draw(false); });
       $('#alerts', root).addEventListener('click', function (e) {
+        if (e.target.closest('#more-alerts')) { phoneLimit += PHONE_PAGE; draw(false); return; }
         var coach = e.target.closest('[data-coach]'), undo = e.target.closest('[data-undo]');
         if (!coach && !undo) return;
         var card = e.target.closest('.alert'), id = card.getAttribute('data-key');
         var al = all.filter(function (x) { return x.id === id; })[0], a = al.agent;
         if (undo) { reopen(al); draw(true); return; }
         HL.state.coached[id] = Date.now();
-        HL.state.coachLog[a.id] = [{ date: new Date(), topic: al.title, notes: 'Coached from alert: ' + al.summary + '. ' + al.action, outcome: 'Monitoring', coach: a.team.lead, alertId: id }].concat(HL.state.coachLog[a.id] || []);
+        HL.state.coachLog[a.id] = [{ date: HL.nowDate(), topic: al.title, notes: 'Coached from alert: ' + al.summary + '. ' + al.action, outcome: 'Monitoring', coach: a.team.lead, alertId: id }].concat(HL.state.coachLog[a.id] || []);
         card.classList.add('is-leaving');
         setTimeout(function () { if (root.isConnected) draw(true); }, 300);
         ui.toast('<b>' + esc(a.name) + '</b> marked as coached · added to coaching history', {

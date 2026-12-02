@@ -166,7 +166,7 @@
   /* ---------- FLIP: animate keyed children to their new positions after `mutate` ---------- */
   ui.flip = function (container, mutate) {
     var before = {};
-    HL.$$('[data-key]', container).forEach(function (el) { before[el.getAttribute('data-key')] = el.getBoundingClientRect().top; });
+    HL.$$('[data-key]', container).forEach(function (el) { before[el.getAttribute('data-key')] = el.offsetParent === null ? null : el.getBoundingClientRect().top; }); // hidden rows count as new
     mutate();
     if (HL.reducedMotion) return;
     HL.$$('[data-key]', container).forEach(function (el) {

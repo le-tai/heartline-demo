@@ -3,6 +3,8 @@
   'use strict';
   var HL = window.HL, ui = HL.ui, $ = HL.$, esc = HL.esc;
   var PREV = { today: 'yesterday', week: 'last week', month: 'last month' };
+  var PHONE_ROWS = 10; // phones list this many rows until "Show all" is tapped (see mobile.css)
+  var showAll = false; // remembered for the visit, so coming back from an agent page keeps the list open
 
   function move(delta) {
     if (!delta) return '<span class="move flat" title="No change">–</span>';
@@ -52,7 +54,8 @@
       '<section class="glass panel lb" role="table" aria-label="Agent ranking">' +
       '<div class="lb-head" role="row"><span role="columnheader">#</span><span role="columnheader" id="lb-vs" title="Places gained or lost">Move</span><span role="columnheader">Agent</span><span role="columnheader">Score</span>' +
       HL.PARTS.map(function (p) { return '<span role="columnheader" title="' + esc(p.hint) + '" data-tip="' + esc(p.hint) + '">' + p.label + ' <em>' + Math.round(W[p.key] * 100) + '%</em></span>'; }).join('') +
-      '<span role="columnheader">14-day trend</span><span></span></div><div id="lb-body" role="rowgroup"></div></section>';
+      '<span role="columnheader">14-day trend</span><span></span></div><div id="lb-body" role="rowgroup"></div>' +
+      '<button type="button" class="btn btn--ghost more lb-more" id="lb-more"></button></section>';
 
     function mount(root) {
       function draw(animate) {
@@ -61,10 +64,15 @@
         $('#lb-vs', root).title = 'Places gained or lost vs. ' + PREV[st.period];
         var paint = function () { body.innerHTML = rows.map(rowHtml).join(''); };
         if (animate) ui.flip(body, paint); else paint();
+        var more = $('#lb-more', root);
+        $('.lb', root).classList.toggle('is-all', showAll);
+        more.hidden = showAll || rows.length <= PHONE_ROWS;
+        more.textContent = 'Show all ' + rows.length;
         ui.countUp($('#podium', root));
         HL.replaceHash('/leaderboard?period=' + st.period + (st.team !== 'all' ? '&team=' + st.team : ''));
       }
       draw(false);
+      $('#lb-more', root).addEventListener('click', function () { showAll = true; draw(false); });
       ui.onChips(root, 'team', function (v) { st.team = v; draw(true); });
       ui.onChips(root, 'period', function (v) { st.period = v; draw(true); });
     }

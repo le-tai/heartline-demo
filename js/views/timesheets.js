@@ -12,7 +12,7 @@
   function stamp(d) { return HL.relDay(d) + ' ' + HL.fmtClock(d); }
 
   HL.views.timesheets = function () {
-    var ts = HL.state.timesheets, st = { filter: 'all', sel: 'tyler-brooks' };
+    var ts = HL.state.timesheets, st = { filter: 'all', sel: 'connor-walsh' };
     var d1 = ts.d1;
     var html =
       '<header class="page-head"><div><p class="eyebrow">Payroll automation · ADP</p><h1>Timesheet reminders</h1>' +
@@ -78,7 +78,7 @@
         var bubbles = r.thread.length ? r.thread.map(function (m) {
           return '<div class="sms sms--' + (m.from === 'nicole' ? 'out' : 'in') + (m.fresh ? ' is-fresh' : '') + '"><p>' + esc(m.text) + '</p><small>' + stamp(m.at) + (m.from === 'nicole' ? ' · ' + (m.pending ? 'Sending…' : 'Delivered') : '') + '</small></div>';
         }).join('') : '<p class="phone__none">' + HL.icon('check', 18) + esc(a.first) + ' submitted on time, so no texts were needed this period.</p>';
-        $('#phone', root).innerHTML = '<header class="phone__head">' + ui.avatar(a, 34) + '<div><strong>' + esc(a.name) + '</strong><small>' + a.phone + ' · sent as Nicole, HeartCentrix Payroll</small></div></header>' +
+        $('#phone', root).innerHTML = '<header class="phone__head"><button type="button" class="icon-btn phone__back" id="ts-back" aria-label="Back to list" title="Back to list">' + HL.icon('back', 18) + '</button>' + ui.avatar(a, 34) + '<div><strong>' + esc(a.name) + '</strong><small>' + a.phone + ' · sent as Nicole, HeartCentrix Payroll</small></div></header>' +
           '<div class="phone__thread" id="thread">' + bubbles + (r.typing ? '<div class="sms sms--in sms--typing"><i></i><i></i><i></i></div>' : '') + '</div>' +
           '<footer class="phone__foot">' + (r.status === 'missing'
             ? '<button type="button" class="btn btn--primary" id="nudge"' + (ts.nudged[a.id] ? ' disabled' : '') + '>' + HL.icon('send', 15) + (ts.nudged[a.id] ? 'Nudge sent' : 'Send a nudge now') + '</button>'
@@ -94,7 +94,7 @@
         var r = row(st.sel), a = r.agent;
         if (ts.nudged[a.id]) return;
         ts.nudged[a.id] = true;
-        var msg = { from: 'nicole', at: new Date(), fresh: true, pending: true, text: 'Hi ' + a.first + ', Nicole here again. Payroll closes shortly and your timesheet for ' + ts.label + ' is the last one I need. Can you approve it in ADP right now?' };
+        var msg = { from: 'nicole', at: HL.nowDate(), fresh: true, pending: true, text: 'Hi ' + a.first + ', Nicole here again. Payroll closes shortly and your timesheet for ' + ts.label + ' is the last one I need. Can you approve it in ADP right now?' };
         r.thread.push(msg);
         redraw();
         ui.toast('Nudge texted to <b>' + esc(a.name) + '</b>', { icon: 'sms' });
@@ -102,9 +102,9 @@
         if (a.id === 'tyler-brooks') return; // Tyler stays missing: consistent with his attendance alert
         timers.push(setTimeout(function () {
           r.typing = false;
-          r.status = 'afternudge'; r.submitted = new Date(); r.escalatedTo = null;
-          r.thread.push({ from: 'agent', at: new Date(), fresh: true, text: 'So sorry Nicole!! Approving it right now.' });
-          r.thread.push({ from: 'nicole', at: new Date(), fresh: true, auto: true, text: 'Got it — your timesheet is in. Thanks, ' + a.first + '!' });
+          r.status = 'afternudge'; r.submitted = HL.nowDate(); r.escalatedTo = null;
+          r.thread.push({ from: 'agent', at: HL.nowDate(), fresh: true, text: 'So sorry Nicole!! Approving it right now.' });
+          r.thread.push({ from: 'nicole', at: HL.nowDate(), fresh: true, auto: true, text: 'Got it — your timesheet is in. Thanks, ' + a.first + '!' });
           redraw();
           if (root.isConnected) ui.toast('<b>' + esc(a.name) + '</b> just submitted in ADP', { icon: 'check' });
         }, REPLY_DELAY_MS));
@@ -118,6 +118,11 @@
           // stacked layouts (phone, iPad portrait): the thread sits below the list, so bring it into view
           var wrap = $('.phone-wrap', root);
           if (wrap && getComputedStyle(wrap).position !== 'sticky') wrap.scrollIntoView({ block: 'start', behavior: HL.reducedMotion ? 'auto' : 'smooth' });
+          return;
+        }
+        if (e.target.closest('#ts-back')) {
+          var list = $('.ts-table', root);
+          if (list) list.scrollIntoView({ block: 'start', behavior: HL.reducedMotion ? 'auto' : 'smooth' });
           return;
         }
         if (e.target.closest('#nudge')) nudge();

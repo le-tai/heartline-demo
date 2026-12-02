@@ -69,7 +69,21 @@
   HL.fmtMoney = function (n) { return '$' + HL.fmtNum(n, n % 1 ? 2 : 0); };
 
   /* ---------- dates: index 0 = oldest workday … T = today ---------- */
-  var midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+  /* Demo clock: "now" is the real time on a weekday afternoon; otherwise it is mapped to mid-afternoon on the
+     latest weekday (fixed offset taken at load, so it still ticks). Keeps today's calls from being stamped in the future. */
+  var DEMO_FROM_MIN = 13 * 60, DEMO_TO_MIN = 16 * 60, DEMO_ANCHOR = [14, 36];
+  var demoOffset = (function () {
+    var real = new Date(), anchor = new Date(real), mins = real.getHours() * 60 + real.getMinutes();
+    var weekend = real.getDay() === 0 || real.getDay() === 6;
+    if (!weekend && mins >= DEMO_FROM_MIN && mins <= DEMO_TO_MIN) return 0;
+    while (anchor.getDay() === 0 || anchor.getDay() === 6) anchor.setDate(anchor.getDate() - 1);
+    anchor.setHours(DEMO_ANCHOR[0], DEMO_ANCHOR[1], real.getSeconds(), 0);
+    return anchor.getTime() - real.getTime();
+  })();
+  HL.now = function () { return Date.now() + demoOffset; };
+  HL.nowDate = function () { return new Date(HL.now()); };
+
+  var midnight = HL.nowDate(); midnight.setHours(0, 0, 0, 0);
   HL.todayDate = midnight;
   HL.workday = function (k) { // k workdays before today (0 = today)
     var d = new Date(midnight);

@@ -63,7 +63,7 @@
       }
       function issue(entry, sourceEl) {
         var before = HL.rewardSpend();
-        entry.fresh = true; entry.when = new Date();
+        entry.fresh = true; entry.when = HL.nowDate();
         HL.issueReward(entry);
         ui.burst(sourceEl);
         drawBudget(before); drawFeed(); drawPending(); drawEarners();

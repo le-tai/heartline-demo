@@ -27,7 +27,7 @@
     neg.forEach(function (f) { flaggedCalls[f.call.id] = 1; });
 
     var html = ui.coachTabs('flags') +
-      '<header class="page-head"><div><p class="eyebrow">Coaching flags · AI quality monitoring</p><h1>Call-quality flags</h1>' +
+      '<header class="page-head"><div><p class="eyebrow">Coaching flags · AI quality monitoring</p><h1>AI quality flags</h1>' +
       '<p class="lede">Every call is transcribed and scored. These are the moments the AI reviewer pulled out, with the exact words that triggered each flag.</p></div>' +
       '<div class="queue glass"><div><small>Calls reviewed</small><strong class="mono" data-count="' + totalCalls + '">0</strong><em>last 3 shifts</em></div><div><small>Calls with an issue</small><strong class="mono" data-count="' + ((Object.keys(flaggedCalls).length / totalCalls) * 100).toFixed(1) + '" data-dp="1" data-suffix="%">0</strong></div>' +
       '<div><small>Critical</small><strong class="mono" data-tone="warn" data-count="' + all.filter(function (f) { return f.sev === 'critical'; }).length + '">0</strong></div></div></header>' +

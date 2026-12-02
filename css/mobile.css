@@ -94,6 +94,13 @@ html.is-locked, html.is-locked body, html[data-nav="drawer"].nav-open body { ove
   .stat-grid:not(.stat-grid--4) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+/* stacked timesheet layout: the thread scrolls into view below the sticky top bar, with a way back to the list */
+.phone__back, .lb-more, .alert-more { display: none; }
+@media (max-width: 1100px) {
+  .phone-wrap, .ts-table { scroll-margin-top: calc(var(--topbar-h) + var(--s-2)); }
+  .phone__back { display: grid; }
+}
+
 /* leaderboard rows become ranked cards (iPad portrait and phones) */
 .lb-parts { display: contents; }
 @media (max-width: 900px) {
@@ -160,6 +167,14 @@ html.is-locked, html.is-locked body, html[data-nav="drawer"].nav-open body { ove
   .agent-card__timers dd { display: flex; align-items: baseline; gap: 6px; min-width: 0; min-height: 0; font-size: 1rem; }
   .agent-card__timers dd small { flex: 1; max-width: none; }
   .agent-card__bar { grid-column: 1 / -1; }
+
+  /* long lists are paged on phones: top 10 on the leaderboard, six coaching alerts at a time */
+  .lb:not(.is-all) .lb-row:nth-child(n + 11), .alert.is-extra { display: none; }
+  .lb-more, .alert-more { display: inline-flex; }
+  .lb-more { margin-top: var(--s-3); }
+  .score-card__parts { display: none; } /* the component bars are one tap away on the agent page */
+  .atmosphere i { animation: none; will-change: auto; } /* static backdrop: blurred panels are not recomposited every frame */
+  .demo-note { margin-top: var(--s-5); }
 
   /* leaderboard */
   .formula { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); text-align: center; padding: var(--s-3); }

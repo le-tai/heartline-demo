@@ -82,8 +82,10 @@
   }
   /** Update the URL without re-rendering (filters, tabs). */
   HL.replaceHash = function (path) {
-    history.replaceState(null, '', '#' + path);
+    try { history.replaceState(null, '', '#' + path); } catch (e) { return; /* URL stays as it was; the view is already drawn */ }
     if (stack.length) stack[stack.length - 1] = '#' + path;
+    scrollPos['#' + path] = scrollPos[currentHash] || 0;
+    currentHash = '#' + path;
   };
 
   function setCrumbs(crumbs) {
@@ -101,11 +103,24 @@
       html: '<div class="glass panel">' + HL.ui.empty('Nothing here', 'That page does not exist in this demo.') + '<p style="text-align:center"><a class="btn" href="#/board">Back to the live board</a></p></div>' };
   }
 
-  var stack = [], goingBack = false; // in-app history for the back button
+  // In-app history for the back button. Landing on the previous entry without following a link (browser back,
+  // swipe back, the back arrow) pops the stack and returns to the scroll position that page was left at.
+  var stack = [], scrollPos = {}, currentHash = null, viaLink = false, LINK_FLAG_MS = 400;
+  try { history.scrollRestoration = 'manual'; } catch (e) { /* older browsers: positions are restored below anyway */ }
+  function markLink() { viaLink = true; setTimeout(function () { viaLink = false; }, LINK_FLAG_MS); }
+  function go(hash) { markLink(); location.hash = hash; }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('a[href^="#"]')) markLink();
+  }, true);
+  window.addEventListener('scroll', function () { if (currentHash) scrollPos[currentHash] = window.scrollY; }, { passive: true });
+
   function render() {
     var route = parse(), factory = HL.views[route.name], here = location.hash || '#/board';
-    if (goingBack) goingBack = false;
+    var isBack = !viaLink && stack.length > 1 && stack[stack.length - 2] === here;
+    viaLink = false;
+    if (isBack) stack.pop();
     else if (stack[stack.length - 1] !== here) stack.push(here);
+    currentHash = here;
     if (ROOTS[route.name]) nav.origin = { id: route.name, label: ROOTS[route.name] };
     else if (stack.length <= 1 && (route.name === 'agent' || route.name === 'call')) nav.origin = { id: 'agents', label: ROOTS.agents }; // deep link
     setNavOpen(false);
@@ -120,14 +135,16 @@
     HL.ui.closeModal();
     var view = (factory && factory(route.args, route.query)) || notFound();
     var root = $('#view');
-    root.innerHTML = '<div class="view__inner" data-view="' + esc(route.name) + '">' + view.html + '</div>';
+    var backTo = isBack ? scrollPos[here] || 0 : 0;
+    root.innerHTML = '<div class="view__inner" data-view="' + esc(route.name) + '">' + view.html + '</div>' +
+      '<p class="demo-note">Demo data — fictional people and calls</p>';
     document.title = view.title + ' · Heartline';
     setCrumbs(view.crumbs);
     nav.current = { name: route.name, view: view, cleanup: null };
     nav.current.cleanup = (view.mount && view.mount(root.firstChild)) || null;
     HL.ui.countUp(root);
     HL.refreshNav();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, backTo);
     root.scrollTop = 0;
   }
   window.addEventListener('hashchange', render);
@@ -136,14 +153,14 @@
   $('#back-btn').innerHTML = HL.icon('back', 18);
   $('#back-btn').addEventListener('click', function () {
     var c = nav.current && nav.current.view.crumbs;
-    if (stack.length > 1) { stack.pop(); goingBack = true; location.hash = stack[stack.length - 1]; }
-    else if (c && c.length > 1) location.hash = c[c.length - 2].href;
+    if (stack.length > 1) history.back(); // lands on the previous entry, which render() treats as a back step
+    else if (c && c.length > 1) go(c[c.length - 2].href);
   });
   $('.search__icon').innerHTML = HL.icon('search', 16);
 
   function tickClock() {
-    var d = new Date();
-    $('#clock').textContent = HL.fmtDay(d) + ' · ' + HL.fmtClock(d);
+    var d = HL.nowDate();
+    $('#clock').textContent = HL.fmtDay(d) + ' · ' + HL.fmtClock(d) + ' · demo time';
   }
   tickClock();
   setInterval(tickClock, 15000);
@@ -166,7 +183,7 @@
       e.preventDefault();
       sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % (hits.length || 1);
       drawResults();
-    } else if (e.key === 'Enter' && hits[sel]) { location.hash = '#/agent/' + hits[sel].id; closeSearch(); }
+    } else if (e.key === 'Enter' && hits[sel]) { go('#/agent/' + hits[sel].id); closeSearch(); }
     else if (e.key === 'Escape') closeSearch();
   });
   results.addEventListener('click', function (e) { if (e.target.closest('a')) closeSearch(); });

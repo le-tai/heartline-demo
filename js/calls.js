@@ -152,7 +152,7 @@
     var full = 8.5 * 3600, frac = 1;
     if (dayIdx === T) {
       var floor = start.getTime() + 2 * 3600e3;
-      frac = clamp((Math.max(Date.now(), floor) - start.getTime()) / 1000 / full, 0, 1);
+      frac = clamp((Math.max(HL.now(), floor) - start.getTime()) / 1000 / full, 0, 1);
     }
     return { start: start, secs: full * frac, frac: frac };
   }
@@ -288,6 +288,10 @@
     } else if (call.outcome === 'Cancelled') {
       say('cust', 'I appreciate it, but I’ve made up my mind. Please go ahead and cancel.');
       say('agent', 'I understand, and I respect that. The cancellation is set for the end of your billing cycle and a confirmation email is on its way. The door is always open if things change.');
+    } else if (fl.r) { // the fix still happens, but nobody is thanking anybody after that exchange
+      say('agent', s.resolve);
+      say('cust', r.pick(['Fine. Thanks.', 'Okay. That’s all I needed.', 'Alright. Goodbye.']));
+      say('agent', 'Thanks for calling ' + HL.CLIENT + '.');
     } else {
       say('agent', s.resolve);
       say('cust', r.pick(['That’s great. Thank you, ' + a.first + ', you’ve been really helpful.', 'Perfect. I appreciate you sticking with it.', 'Okay, good. Thanks for sorting that out.']));

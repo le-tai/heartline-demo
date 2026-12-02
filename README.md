@@ -63,7 +63,9 @@ Other controls:
 ## Notes
 
 - Data is generated from a fixed seed, so the people, scores, calls and flags are the same on every load.
-  Dates are anchored to the day you open it. Actions you take (coached, rewards issued, nudges) reset on refresh; only the sidebar collapse choice is remembered.
+  Dates are anchored to a demo clock: the real date and time on a weekday afternoon (1–4 PM); at any other time
+  (mornings, evenings, weekends) it is set to mid-afternoon on the most recent weekday, so nothing is stamped in the future.
+  The header clock on wide screens is labelled "demo time". Actions you take (coached, rewards issued, nudges) reset on refresh; only the sidebar collapse choice is remembered.
 - Plain HTML, CSS and JavaScript. No frameworks, build step, CDN or network requests.
 
 ```

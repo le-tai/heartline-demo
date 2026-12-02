@@ -6,6 +6,7 @@
     { id: 'scorecard', label: 'Scorecard' }, { id: 'calls', label: 'Call history' },
     { id: 'attendance', label: 'Attendance' }, { id: 'coaching', label: 'Coaching & rewards' }
   ];
+  var TAB_GAP = 16; // px between the tab strip and the tab's first row (the tab body's grid gap)
   function dayLabels(len) { return HL.DAYS.slice(N - len).map(HL.fmtDate); }
   function pct(v) { return v.toFixed(1) + '%'; }
 
@@ -199,6 +200,10 @@
         view.crumbs = crumbs();
         HL.setCrumbs(view.crumbs);
         drawTab();
+        // a new tab starts at its top: if the page was scrolled past the tab strip, bring the strip back under the top bar
+        var tabs = $('.tabs', root), body = $('#tab-body', root), bar = $('.topbar');
+        var top = body.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - tabs.offsetHeight - TAB_GAP;
+        if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
       }
     };
     return view;
